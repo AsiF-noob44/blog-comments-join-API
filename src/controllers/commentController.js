@@ -4,13 +4,16 @@ import Blog from "../models/Blog.js";
 //? Add a comment to a blog post
 export const addComment = async (req, res) => {
   try {
-    const { commentText, blogId } = req.body;
+    const { blogId } = req.params;
+    const { commentText } = req.body;
 
     // Input validation
-    if (!commentText || !blogId) {
-      return res
-        .status(400)
-        .json({ message: "Comment text and blog ID are required" });
+    if (!blogId) {
+      return res.status(400).json({ message: "Blog ID is required" });
+    }
+
+    if (!commentText) {
+      return res.status(400).json({ message: "Comment text is required" });
     }
 
     const userId = req.user; // Extracted from authMiddleware (userId)
@@ -41,13 +44,16 @@ export const addComment = async (req, res) => {
 //? Edit a comment
 export const editComment = async (req, res) => {
   try {
-    const { commentId, commentText } = req.body;
+    const { commentId } = req.params;
+    const { commentText } = req.body;
 
     // Input validation
-    if (!commentId || !commentText) {
-      return res
-        .status(400)
-        .json({ message: "Comment ID and text are required" });
+    if (!commentId) {
+      return res.status(400).json({ message: "Comment ID is required" });
+    }
+
+    if (!commentText) {
+      return res.status(400).json({ message: "Comment text is required" });
     }
 
     const userId = req.user; // Extracted from authMiddleware (userId)

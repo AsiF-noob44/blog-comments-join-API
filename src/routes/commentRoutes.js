@@ -9,7 +9,7 @@ import authMiddleware from "../middlewares/authMiddleware.js";
 
 const router = express.Router();
 
-router.post("/", authMiddleware, addComment);
+router.post("/:blogId", authMiddleware, addComment);
 router.put("/:commentId", authMiddleware, editComment);
 router.delete("/:commentId", authMiddleware, deleteComment);
 router.get("/:blogId", getBlogWithComments);

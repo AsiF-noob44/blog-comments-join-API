@@ -36,13 +36,18 @@ export const createBlog = async (req, res) => {
 //? Update a blog post
 export const updateBlog = async (req, res) => {
   try {
-    const { blogId, title, content } = req.body;
+    const { blogId } = req.params;
+    const { title, content } = req.body;
 
     // Input validation
-    if (!blogId || !title || !content) {
+    if (!blogId) {
+      return res.status(400).json({ message: "Blog ID is required" });
+    }
+
+    if (!title || !content) {
       return res
         .status(400)
-        .json({ message: "Blog ID, title, and content are required" });
+        .json({ message: "Title and content are required" });
     }
 
     const author = req.user; // Extracted from authMiddleware (userId)

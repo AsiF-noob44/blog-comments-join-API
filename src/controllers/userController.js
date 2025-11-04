@@ -2,8 +2,6 @@ import User from "../models/User.js";
 import bcryptjs from "bcryptjs";
 import jwt from "jsonwebtoken";
 
-const { JWT_SECRET, JWT_EXPIRES_IN } = process.env;
-
 //? User registration
 export const registerUser = async (req, res) => {
   try {
@@ -43,6 +41,7 @@ export const registerUser = async (req, res) => {
     await newUser.save();
 
     // Generate JWT token for immediate login
+    const { JWT_SECRET, JWT_EXPIRES_IN } = process.env;
     const token = jwt.sign({ userId: newUser._id }, JWT_SECRET, {
       expiresIn: JWT_EXPIRES_IN || "7d",
     });
@@ -57,6 +56,7 @@ export const registerUser = async (req, res) => {
       },
     });
   } catch (error) {
+    console.error("Registration error:", error);
     res.status(500).json({ message: "Internal server error" });
   }
 };
@@ -86,6 +86,7 @@ export const loginUser = async (req, res) => {
     }
 
     // Generate JWT token
+    const { JWT_SECRET, JWT_EXPIRES_IN } = process.env;
     const token = jwt.sign({ userId: user._id }, JWT_SECRET, {
       expiresIn: JWT_EXPIRES_IN || "7d",
     });
@@ -102,6 +103,7 @@ export const loginUser = async (req, res) => {
       },
     });
   } catch (error) {
+    console.error("Login error:", error);
     res.status(500).json({ message: "Internal server error" });
   }
 };

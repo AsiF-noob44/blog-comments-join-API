@@ -1,12 +1,15 @@
 import jwt from "jsonwebtoken";
 
-const { JWT_SECRET } = process.env;
-
-if (!JWT_SECRET) {
-  throw new Error("JWT secret is not configured");
-}
-
 const authMiddleware = (req, res, next) => {
+  const { JWT_SECRET } = process.env;
+
+  if (!JWT_SECRET) {
+    console.error(
+      "CRITICAL: JWT_SECRET is not configured in environment variables"
+    );
+    return res.status(500).json({ message: "Server configuration error" });
+  }
+
   const { authorization } = req.headers;
 
   if (!authorization) {
