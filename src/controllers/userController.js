@@ -1,4 +1,6 @@
 import User from "../models/User.js";
+import Blog from "../models/Blog.js";
+import Comment from "../models/Comment.js";
 import bcryptjs from "bcryptjs";
 import jwt from "jsonwebtoken";
 
@@ -104,6 +106,171 @@ export const loginUser = async (req, res) => {
     });
   } catch (error) {
     console.error("Login error:", error);
+    res.status(500).json({ message: "Internal server error" });
+  }
+};
+
+//? Get user profile
+export const getUserProfile = async (req, res) => {
+  try {
+    const userId = req.user; // From authMiddleware
+
+    const user = await User.findById(userId).select("-password");
+    if (!user) {
+      return res.status(404).json({ message: "User not found" });
+    }
+
+    // Get user's blog and comment counts
+    const blogCount = await Blog.countDocuments({ author: userId });
+    const commentCount = await Comment.countDocuments({ user: userId });
+
+    res.status(200).json({
+      user: {
+        id: user._id,
+        username: user.username,
+        email: user.email,
+        blogCount,
+        commentCount,
+        createdAt: user.createdAt,
+        updatedAt: user.updatedAt,
+      },
+    });
+  } catch (error) {
+    console.error("Get profile error:", error);
+    res.status(500).json({ message: "Internal server error" });
+  }
+};
+
+//? Update user profile
+export const updateUser = async (req, res) => {
+  try {
+    const userId = req.user; // From authMiddleware
+    const { username, email, currentPassword, newPassword } = req.body;
+
+    // Find user
+    const user = await User.findById(userId);
+    if (!user) {
+      return res.status(404).json({ message: "User not found" });
+    }
+
+    // Update username if provided
+    if (username && username !== user.username) {
+      const existingUsername = await User.findOne({ username });
+      if (existingUsername) {
+        return res.status(400).json({ message: "Username already in use" });
+      }
+      user.username = username;
+    }
+
+    // Update email if provided
+    if (email && email !== user.email) {
+      const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+      if (!emailRegex.test(email)) {
+        return res.status(400).json({ message: "Invalid email format" });
+      }
+
+      const existingEmail = await User.findOne({ email });
+      if (existingEmail) {
+        return res.status(400).json({ message: "Email already in use" });
+      }
+      user.email = email;
+    }
+
+    // Update password if provided
+    if (newPassword) {
+      if (!currentPassword) {
+        return res.status(400).json({
+          message: "Current password is required to set new password",
+        });
+      }
+
+      // Verify current password
+      const isMatch = await bcryptjs.compare(currentPassword, user.password);
+      if (!isMatch) {
+        return res
+          .status(401)
+          .json({ message: "Current password is incorrect" });
+      }
+
+      if (newPassword.length < 6) {
+        return res
+          .status(400)
+          .json({ message: "New password must be at least 6 characters" });
+      }
+
+      user.password = await bcryptjs.hash(newPassword, 10);
+    }
+
+    await user.save();
+
+    res.status(200).json({
+      message: "User updated successfully",
+      user: {
+        id: user._id,
+        username: user.username,
+        email: user.email,
+        updatedAt: user.updatedAt,
+      },
+    });
+  } catch (error) {
+    console.error("Update user error:", error);
+    res.status(500).json({ message: "Internal server error" });
+  }
+};
+
+//? Delete user account (with cascade delete)
+export const deleteUser = async (req, res) => {
+  try {
+    const userId = req.user; // From authMiddleware
+    const { password } = req.body;
+
+    // Password confirmation required
+    if (!password) {
+      return res.status(400).json({
+        message: "Password confirmation is required to delete account",
+      });
+    }
+
+    // Find user
+    const user = await User.findById(userId);
+    if (!user) {
+      return res.status(404).json({ message: "User not found" });
+    }
+
+    // Verify password
+    const isMatch = await bcryptjs.compare(password, user.password);
+    if (!isMatch) {
+      return res.status(401).json({ message: "Incorrect password" });
+    }
+
+    // CASCADE DELETE: Delete all user's blogs
+    const deletedBlogs = await Blog.find({ author: userId });
+    const blogIds = deletedBlogs.map((blog) => blog._id);
+
+    // Delete all comments on users blogs
+    await Comment.deleteMany({ blog: { $in: blogIds } });
+
+    // Delete all users blogs
+    await Blog.deleteMany({ author: userId });
+
+    // Delete all users comments on other blogs
+    await Comment.deleteMany({ user: userId });
+
+    // Finally, delete the user
+    await User.findByIdAndDelete(userId);
+
+    res.status(200).json({
+      message: "User account deleted successfully",
+      deletedData: {
+        user: 1,
+        blogs: deletedBlogs.length,
+        comments: await Comment.countDocuments({
+          $or: [{ blog: { $in: blogIds } }, { user: userId }],
+        }),
+      },
+    });
+  } catch (error) {
+    console.error("Delete user error:", error);
     res.status(500).json({ message: "Internal server error" });
   }
 };

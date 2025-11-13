@@ -77,6 +77,9 @@ The server will start on `http://localhost:5000` (or the PORT specified in your 
 | ------ | ----------- | ------------------- | ------------- |
 | POST   | `/register` | Register a new user | No            |
 | POST   | `/login`    | Login user          | No            |
+| GET    | `/profile`  | Get user profile    | Yes           |
+| PUT    | `/profile`  | Update user profile | Yes           |
+| DELETE | `/profile`  | Delete user account | Yes           |
 
 #### Register User
 
@@ -98,6 +101,40 @@ POST /api/v1/users/login
   "password": "securePassword123"
 }
 ```
+
+#### Get User Profile
+
+```json
+GET /api/v1/users/profile
+Headers: { "Authorization": "Bearer <token>" }
+```
+
+#### Update User Profile
+
+```json
+PUT /api/v1/users/profile
+Headers: { "Authorization": "Bearer <token>" }
+{
+  "username": "new_username",
+  "email": "newemail@example.com",
+  "currentPassword": "currentPassword123",
+  "newPassword": "newSecurePassword123"
+}
+```
+
+**Note:** All fields are optional. To change password, both `currentPassword` and `newPassword` are required.
+
+#### Delete User Account
+
+```json
+DELETE /api/v1/users/profile
+Headers: { "Authorization": "Bearer <token>" }
+{
+  "password": "securePassword123"
+}
+```
+
+**Note:** This will permanently delete the user account and all associated blogs and comments (cascade delete).
 
 ### Blog Routes (`/api/v1/blogs`)
 
